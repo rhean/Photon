@@ -932,6 +932,12 @@ end
 
 ---Updates the buttons "count", i.e. the item stack size
 function Button:UpdateItemCount()
+	--an emptied "/use 0 1" slot shows the item it last held.
+	if self.bagSlotEmpty then
+		self.Count:SetText("")
+		return
+	end
+
 	local count = C_Item.GetItemCount(self.item,nil,true)
 
 	if count and count > 1 then
@@ -1084,6 +1090,12 @@ function Button:UpdateUsableSpell()
 end
 
 function Button:UpdateUsableItem()
+	--an emptied "/use 0 1" slot has nothing to use, see UpdateItemCount
+	if self.bagSlotEmpty then
+		self.Icon:SetVertexColor(0.4, 0.4, 0.4)
+		return
+	end
+
 	local isUsable, notEnoughMana = C_Item.IsUsableItem(self.item)
 
 	--for some reason toys don't show as usable items, so this is a workaround for that
