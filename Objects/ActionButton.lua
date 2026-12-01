@@ -466,6 +466,7 @@ function ActionButton:ClearButton(clearAttributes)
 	self.unit = nil
 	self.flyoutID = nil
 	self.bagSlot = nil
+	self.bagSlotEmpty = nil
 
 	if not InCombatLockdown() and clearAttributes then
 		self:SetAttribute("unit", nil)
@@ -867,6 +868,13 @@ function ActionButton:BAG_UPDATE()
 	end
 end
 
+---the last item seen in each bag slot a "/use 0 1" button uses, so an emptied slot still shows it, greyed out.
+local function bagSlotMemory()
+	local char = Photon.db.char
+	char.bagSlotItems = char.bagSlotItems or {}
+	return char.bagSlotItems
+end
+
 ---@return {}|{spell: string, spellID: number, unit:string}|{item:string, unit:string}|{flyoutID:number}
 function ActionButton.ExtractMacroData(macro)
 	if not macro then
@@ -884,6 +892,8 @@ function ActionButton.ExtractMacroData(macro)
 	local unit
 	---@type boolean|nil
 	local bagSlot
+	---@type boolean|nil
+	local bagSlotEmpty
 
 	--extract the parsed contents of a macro and assign them for further processing
 	local command, abilityOrItem, target
@@ -922,8 +932,17 @@ function ActionButton.ExtractMacroData(macro)
 				item = GetInventoryItemLink("player", abilityOrItem)
 			elseif abilityOrItem:match("^%d+%s+%d+$") then --"/use 0 1" is bag and slot, the item is whatever lies there
 				local bag, slot = abilityOrItem:match("^(%d+)%s+(%d+)$")
-				item = C_Container.GetContainerItemLink(tonumber(bag), tonumber(slot))
+				bag, slot = tonumber(bag), tonumber(slot)
+				item = C_Container.GetContainerItemLink(bag, slot)
 				bagSlot = true
+
+				local memory, key = bagSlotMemory(), bag.." "..slot
+				if item then
+					memory[key] = C_Item.GetItemInfoInstant(item) or memory[key]
+				elseif memory[key] then
+					item = "item:"..memory[key]
+					bagSlotEmpty = true
+				end
 			elseif Photon.spellCache[abilityOrItem:lower()] then
 				spell = abilityOrItem
 				spellID = Photon.spellCache[abilityOrItem:lower()].spellID
@@ -941,7 +960,7 @@ function ActionButton.ExtractMacroData(macro)
 	--a Blizzard flyout, see ActionButton_Flyout.lua
 	local flyoutID = tonumber(macro:match(ActionButton.FLYOUT_PATTERN))
 
-	return {spell = spell, spellID = spellID, unit = unit, item = item, flyoutID = flyoutID, bagSlot = bagSlot}
+	return {spell = spell, spellID = spellID, unit = unit, item = item, flyoutID = flyoutID, bagSlot = bagSlot, bagSlotEmpty = bagSlotEmpty}
 end
 
 --overwrite function in parent class Button
@@ -964,6 +983,7 @@ function ActionButton:UpdateData()
 	self.unit = spellItemUnit.unit
 	self.flyoutID = spellItemUnit.flyoutID
 	self.bagSlot = spellItemUnit.bagSlot
+	self.bagSlotEmpty = spellItemUnit.bagSlotEmpty
 end
 
 --overwrite function in parent class Button

@@ -795,24 +795,17 @@ function Button:GetMasqueNormalSkin()
 end
 
 function Button:UpdateNormalTexture()
-	local actionTexture, noactionTexture
 	local masqueSkin = self:GetMasqueNormalSkin()
 
-	if masqueSkin and masqueSkin.Texture then
-		actionTexture = masqueSkin.Texture
-		noactionTexture = masqueSkin.EmptyTexture
-	else
-		actionTexture = "Interface\\Buttons\\UI-Quickslot2"
-		noactionTexture = "Interface\\Buttons\\UI-Quickslot"
-	end
-
 	local color = self:GetVisuals():GetSlotColor()
-	if self:HasAction() then
-		self:SetNormalTexture(actionTexture or "")
-		self:GetNormalTexture():SetVertexColor(color[1],color[2],color[3],1)
-	else
-		self:SetNormalTexture(noactionTexture or "")
-		self:GetNormalTexture():SetVertexColor(color[1],color[2],color[3],0.5)
+	if not masqueSkin then
+		if self:HasAction() then
+			self:SetNormalTexture("Interface\\Buttons\\UI-Quickslot2")
+			self:GetNormalTexture():SetVertexColor(color[1],color[2],color[3],1)
+		else
+			self:SetNormalTexture("Interface\\Buttons\\UI-Quickslot")
+			self:GetNormalTexture():SetVertexColor(color[1],color[2],color[3],0.5)
+		end
 	end
 
 	--the thicker inner border, over the icon. not with a Masque skin, that draws its own
@@ -932,6 +925,12 @@ end
 
 ---Updates the buttons "count", i.e. the item stack size
 function Button:UpdateItemCount()
+	--an emptied "/use 0 1" slot shows the item it last held.
+	if self.bagSlotEmpty then
+		self.Count:SetText("")
+		return
+	end
+
 	local count = C_Item.GetItemCount(self.item,nil,true)
 
 	if count and count > 1 then
@@ -1084,6 +1083,12 @@ function Button:UpdateUsableSpell()
 end
 
 function Button:UpdateUsableItem()
+	--an emptied "/use 0 1" slot has nothing to use, see UpdateItemCount
+	if self.bagSlotEmpty then
+		self.Icon:SetVertexColor(0.4, 0.4, 0.4)
+		return
+	end
+
 	local isUsable, notEnoughMana = C_Item.IsUsableItem(self.item)
 
 	--for some reason toys don't show as usable items, so this is a workaround for that

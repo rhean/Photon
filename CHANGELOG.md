@@ -1,3 +1,11 @@
+## 1.1.5
+
+### New
+- A macro that uses an item from your bags by bag and slot remembers the last item in that slot when empty.
+
+### Fixes and Tweaks
+- Buttons with a Masque skin no longer get an oversized border around them.
+
 ## 1.1.4
 
 ### Fixes and Tweaks
