@@ -795,24 +795,17 @@ function Button:GetMasqueNormalSkin()
 end
 
 function Button:UpdateNormalTexture()
-	local actionTexture, noactionTexture
 	local masqueSkin = self:GetMasqueNormalSkin()
 
-	if masqueSkin and masqueSkin.Texture then
-		actionTexture = masqueSkin.Texture
-		noactionTexture = masqueSkin.EmptyTexture
-	else
-		actionTexture = "Interface\\Buttons\\UI-Quickslot2"
-		noactionTexture = "Interface\\Buttons\\UI-Quickslot"
-	end
-
 	local color = self:GetVisuals():GetSlotColor()
-	if self:HasAction() then
-		self:SetNormalTexture(actionTexture or "")
-		self:GetNormalTexture():SetVertexColor(color[1],color[2],color[3],1)
-	else
-		self:SetNormalTexture(noactionTexture or "")
-		self:GetNormalTexture():SetVertexColor(color[1],color[2],color[3],0.5)
+	if not masqueSkin then
+		if self:HasAction() then
+			self:SetNormalTexture("Interface\\Buttons\\UI-Quickslot2")
+			self:GetNormalTexture():SetVertexColor(color[1],color[2],color[3],1)
+		else
+			self:SetNormalTexture("Interface\\Buttons\\UI-Quickslot")
+			self:GetNormalTexture():SetVertexColor(color[1],color[2],color[3],0.5)
+		end
 	end
 
 	--the thicker inner border, over the icon. not with a Masque skin, that draws its own
