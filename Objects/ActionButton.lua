@@ -377,6 +377,11 @@ function ActionButton:SetupEvents()
 	self:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", "UpdateGlow")
 	self:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", "UpdateGlow")
 
+	--a transmog outfit put on or its lock toggled, for the locked outfit's border
+	if not C_EventUtils or not C_EventUtils.IsEventValid or C_EventUtils.IsEventValid("TRANSMOG_DISPLAYED_OUTFIT_CHANGED") then
+		self:RegisterEvent("TRANSMOG_DISPLAYED_OUTFIT_CHANGED", "UpdateGlow")
+	end
+
 	self:RegisterEvent("UPDATE_VEHICLE_ACTIONBAR", "UpdateAll")
 	self:RegisterEvent("UPDATE_POSSESS_BAR", "UpdateAll")
 	self:RegisterEvent("UPDATE_OVERRIDE_ACTIONBAR", "UpdateAll")
@@ -504,6 +509,45 @@ function ActionButton:UpdateGlow()
 	else --this stops the glow on buttons that have no spellID's, i.e. when switching states and a procced ability is overlapping an empty button
 		self:StopGlow()
 	end
+
+	self:UpdateOutfitLock()
+end
+
+--a locked transmog outfit gets a small padlock in the top right corner.
+function ActionButton:UpdateOutfitLock()
+	local outfitID = self:GetMacroOutfitID()
+	local locked = outfitID and C_TransmogOutfitInfo.IsLockedOutfit(outfitID) or false
+
+	if locked and not self.OutfitLock then
+		self.OutfitLock = self:CreateTexture(nil, "OVERLAY")
+		--the brighter atlas lock where the client has it, the dungeon finder's lock where it doesn't
+		if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("Monuments-Lock") then
+			self.OutfitLock:SetAtlas("Monuments-Lock")
+		else
+			self.OutfitLock:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-LOCK")
+		end
+		self.OutfitLock:SetBlendMode("ADD")
+		self.OutfitLock:SetPoint("TOPRIGHT", self.Icon, "TOPRIGHT", -1, -4)
+		self.OutfitLock:SetSize(15, 15)
+	end
+
+	if self.OutfitLock then
+		self.OutfitLock:SetShown(locked)
+	end
+end
+
+--the outfit a button placed by PlaceOutfit puts on, read back from its macro's outfit command and list place
+function ActionButton:GetMacroOutfitID()
+	local text = self:GetMacroText()
+	if not text or not SLASH_TRANSMOG_OUTFIT1 or not C_TransmogOutfitInfo or not C_TransmogOutfitInfo.GetOutfitInfoByPlayerFacingIndex then
+		return
+	end
+	local command, index = text:match("^%s*(%S+)"), text:match("!?(%d+)%s*$")
+	if not command or command:lower() ~= SLASH_TRANSMOG_OUTFIT1:lower() then
+		return
+	end
+	local info = C_TransmogOutfitInfo.GetOutfitInfoByPlayerFacingIndex(tonumber(index))
+	if type(info) == "table" then return info.outfitID end
 end
 
 
