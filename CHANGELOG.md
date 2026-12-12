@@ -1,3 +1,15 @@
+## 1.2.0
+
+### Toggleable Abilities
+- Toggleable abilities now work the way Blizzard made them. Forms, stances and other persistent abilities work as toggle buttons, and abilities that can be cancelled early, like Ice Block, are cancelled by pressing the button a second time. The one difference: persistent abilities keep their own icon, highlighted while active, instead of the cancel icon.
+- **I don't have every class on every version of the game, so I haven't been able to test as much as I would have liked. It's very possible that individual abilities don't work. Please report it if you run into any!**
+
+### New
+- Transmog outfits can be dragged onto bars. A locked outfit shows a padlock. Locking an outfit from a Photon button isn't available.
+
+### Fixes and Tweaks
+- Item buttons will be displayed for items that aren't in your bag.
+
 ## 1.1.5
 
 ### New

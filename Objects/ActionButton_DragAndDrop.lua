@@ -314,6 +314,9 @@ function ActionButton:OnReceiveDrag()
 	elseif cursorType == "equipmentset" then
 		self:PlaceBlizzEquipSet(action1)
 
+	elseif cursorType == "outfit" then
+		self:PlaceOutfit(action1)
+
 	elseif cursorType == "mount" then
 		self:PlaceMount(action1, action2)
 
@@ -602,6 +605,25 @@ function ActionButton:PlaceBlizzEquipSet(equipmentSetName)
 	self:SetMacroNote()
 	self:SetMacroUseNote()
 	self:SetMacroBlizzMacro()
+end
+
+--a transmog outfit, from the transmog editor or a Blizzard bar. the outfit functions are protected, so the button uses
+--Blizzard's outfit slash command, which takes the outfit's place in the list, not its ID. see ActionButton:GetMacroOutfitID
+function ActionButton:PlaceOutfit(outfitID)
+	local info = SLASH_TRANSMOG_OUTFIT1 and C_TransmogOutfitInfo and C_TransmogOutfitInfo.GetOutfitInfo and C_TransmogOutfitInfo.GetOutfitInfo(outfitID)
+	if not info or not info.playerFacingOutfitIndex then
+		return
+	end
+
+	--a click puts it on, ! keeps the command from taking it off instead. a right-click toggles, which takes it off
+	local index = info.playerFacingOutfitIndex
+	self:SetMacroText(SLASH_TRANSMOG_OUTFIT1.." [btn:2] "..index.."; !"..index)
+	self:SetMacroName(info.name)
+	self:SetMacroIcon(info.icon)
+	self:SetMacroNote()
+	self:SetMacroUseNote()
+	self:SetMacroBlizzMacro()
+	self:SetMacroEquipmentSet()
 end
 
 

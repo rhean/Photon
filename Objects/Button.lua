@@ -985,7 +985,7 @@ function Button:UpdateSpellCooldown()
 		local cooldownInfo = C_Spell.GetSpellCooldown(spell)
 		local chargeInfo = C_Spell.GetSpellCharges(spell)
 
-		if not cooldownInfo then
+		if not cooldownInfo or self.IsCancelable(self.spellID) then
 			self:CancelCooldownTimer(true)
 		elseif issecretvalue(cooldownInfo.startTime) then
 			self:SetSecretCooldown(C_Spell.GetSpellCooldownDuration(spell))
@@ -1062,8 +1062,8 @@ function Button:UpdateUsableSpell()
 	local isUsable, notEnoughMana = C_Spell.IsSpellUsable(spell)
 	local visuals = self:GetVisuals()
 
-	if self.STEALTH_SPELLS[self.spellID] and IsStealthed() then
-		isUsable = true
+	if (self.STEALTH_SPELLS[self.spellID] and IsStealthed()) or self.IsCancelable(self.spellID) then
+		isUsable, notEnoughMana = true, false
 	end
 
 	if notEnoughMana and visuals:GetManaColor() then
@@ -1173,13 +1173,122 @@ end
 --they're also cast through the macro, see ActionButton.PlainCastSpellID
 Button.STEALTH_SPELLS = {
 	[5215] = true, --prowl
+	[6783] = true, --prowl rank 2, Forever and classic
+	[9913] = true, --prowl rank 3
 	[1784] = true, --stealth
+	[1785] = true, --stealth rank 2, Forever and classic
+	[1786] = true, --stealth rank 3
+	[1787] = true, --stealth rank 4
 	[115191] = true, --stealth, with subterfuge
+	[102547] = true, --prowl, with incarnation: avatar of ashamane
 }
+
+--while a spell that can end early on, its button shows the cancel icon, without the cooldown or the greying.
+Button.CANCEL_ON_RECAST = {
+	[47585] = true, --dispersion
+	[45438] = true, --ice block
+	[11958] = true, --ice block, classic and Forever
+	[111400] = true, --burning rush
+	[186265] = true, --aspect of the turtle
+	[61648] = true, --aspect of the chameleon
+	[199483] = true, --camouflage
+	[188501] = true, --spectral sight
+	[1251417] = true, --spectral sight, the spec's
+	[196555] = true, --netherwalk
+	[125883] = true, --zen flight
+}
+Button.CANCEL_ICON = 136116
+
+--spells that stay on until cast again, cast through the macro like CANCEL_ON_RECAST. they keep their own icon and light
+--up while they're on, like the forms. found by the icon the game swaps them to while on (SpellMisc.ActiveIconFileDataID)
+Button.TOGGLE_ON_RECAST = {
+	[13165] = true, --aspect of the hawk, and its ranks
+	[14318] = true,
+	[14319] = true,
+	[14320] = true,
+	[14321] = true,
+	[14322] = true,
+	[25296] = true,
+	[27044] = true,
+	[13163] = true, --aspect of the monkey
+	[5118] = true, --aspect of the cheetah
+	[13159] = true, --aspect of the pack
+	[13161] = true, --aspect of the beast, and the Forever ranks
+	[1299445] = true,
+	[1299446] = true,
+	[1299447] = true,
+	[20043] = true, --aspect of the wild, and its ranks
+	[20190] = true,
+	[27045] = true,
+	[34074] = true, --aspect of the viper, TBC
+	[415423] = true, --aspect of the viper, Season of Discovery
+	[469145] = true, --aspect of the falcon, Season of Discovery
+	[409580] = true, --heart of the lion, Season of Discovery
+	[109260] = true, --aspect of the iron hawk, MoP
+	[108683] = true, --fire and brimstone, MoP
+	[119975] = true, --conversion, MoP
+	[13877] = true, --blade flurry, MoP
+	[77769] = true, --trap launcher, MoP
+	[152279] = true, --breath of sindragosa
+	[361021] = true, --sense power
+}
+
+---whether you have the buff of a spell. false where the game keeps auras secret
+local function HasPlayerAura(spellID)
+	if not C_UnitAuras or not C_UnitAuras.GetPlayerAuraBySpellID then
+		return false
+	end
+	local aura = C_UnitAuras.GetPlayerAuraBySpellID(spellID)
+	if issecretvalue(aura) then
+		return false
+	end
+	return aura ~= nil
+end
+
+---whether a spell from CANCEL_ON_RECAST is on you right now
+function Button.IsCancelable(spellID)
+	return spellID and Button.CANCEL_ON_RECAST[spellID] and HasPlayerAura(spellID) or false
+end
+
+---whether a spell from TOGGLE_ON_RECAST is on you right now
+function Button.IsToggledOn(spellID)
+	return spellID and Button.TOGGLE_ON_RECAST[spellID] and HasPlayerAura(spellID) or false
+end
+
+--forms some clients leave off the stance bar:
+Button.FORMS_OFF_STANCE_BAR = {
+	[2645] = 16, --ghost wolf
+	[15473] = 28, --shadowform, TBC and older. retail's (232698) is on the stance bar
+	[49039] = 25, --lichborne, retail and MoP
+	[403789] = 22, --metamorphosis, the Season of Discovery rune, classic and Forever
+	[103958] = 22, --metamorphosis, MoP
+	[1282885] = 57, --feline communion, retail
+}
+
+---whether a spell is a form or stance on the stance bar, and whether you're in it. the highlight uses this in case the
+---client doesn't count the form as the current spell and forms.
+---@return boolean isForm, boolean active
+function Button.GetFormState(spellID)
+	if not spellID or not GetNumShapeshiftForms then
+		return false, false
+	end
+	for i = 1, GetNumShapeshiftForms() do
+		local _, active, _, formID = GetShapeshiftFormInfo(i)
+		if formID == spellID then
+			return true, active and true or false
+		end
+	end
+	--forms that aren't on the stance bar, by the form number GetShapeshiftFormID gives while you're in them
+	local offBar = Button.FORMS_OFF_STANCE_BAR[spellID]
+	if offBar then
+		return true, GetShapeshiftFormID and GetShapeshiftFormID() == offBar or false
+	end
+	return false, false
+end
 
 function Button:UpdateSpellStatus()
 	local spell = self:GetCurrentSpell()
-	if C_Spell.IsCurrentSpell(spell) or C_Spell.IsAutoRepeatSpell(spell) or (self.STEALTH_SPELLS[self.spellID] and IsStealthed()) then
+	if C_Spell.IsCurrentSpell(spell) or C_Spell.IsAutoRepeatSpell(spell) or (self.STEALTH_SPELLS[self.spellID] and IsStealthed()) or select(2, self.GetFormState(self.spellID)) or self.IsCancelable(self.spellID) or self.IsToggledOn(self.spellID) then
 		self:SetChecked(true)
 	else
 		self:SetChecked(false)

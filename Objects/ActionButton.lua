@@ -336,6 +336,9 @@ function ActionButton:SetupEvents()
 		self:RegisterEvent("SPELL_UPDATE_ICON", "UpdateAll")
 	end
 
+	self:RegisterEvent("UPDATE_SHAPESHIFT_FORM", "UpdateStatus")
+	self:RegisterEvent("UNIT_AURA")
+
 	--prowl and stealth light up while you're stealthed
 	if not C_EventUtils or not C_EventUtils.IsEventValid or C_EventUtils.IsEventValid("UPDATE_STEALTH") then
 		self:RegisterEvent("UPDATE_STEALTH", "UpdateStatus")
@@ -376,6 +379,11 @@ function ActionButton:SetupEvents()
 
 	self:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", "UpdateGlow")
 	self:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", "UpdateGlow")
+
+	--a transmog outfit put on or its lock toggled, for the locked outfit's border
+	if not C_EventUtils or not C_EventUtils.IsEventValid or C_EventUtils.IsEventValid("TRANSMOG_DISPLAYED_OUTFIT_CHANGED") then
+		self:RegisterEvent("TRANSMOG_DISPLAYED_OUTFIT_CHANGED", "UpdateGlow")
+	end
 
 	self:RegisterEvent("UPDATE_VEHICLE_ACTIONBAR", "UpdateAll")
 	self:RegisterEvent("UPDATE_POSSESS_BAR", "UpdateAll")
@@ -504,6 +512,45 @@ function ActionButton:UpdateGlow()
 	else --this stops the glow on buttons that have no spellID's, i.e. when switching states and a procced ability is overlapping an empty button
 		self:StopGlow()
 	end
+
+	self:UpdateOutfitLock()
+end
+
+--a locked transmog outfit gets a small padlock in the top right corner.
+function ActionButton:UpdateOutfitLock()
+	local outfitID = self:GetMacroOutfitID()
+	local locked = outfitID and C_TransmogOutfitInfo.IsLockedOutfit(outfitID) or false
+
+	if locked and not self.OutfitLock then
+		self.OutfitLock = self:CreateTexture(nil, "OVERLAY")
+		--the brighter atlas lock where the client has it, the dungeon finder's lock where it doesn't
+		if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("Monuments-Lock") then
+			self.OutfitLock:SetAtlas("Monuments-Lock")
+		else
+			self.OutfitLock:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-LOCK")
+		end
+		self.OutfitLock:SetBlendMode("ADD")
+		self.OutfitLock:SetPoint("TOPRIGHT", self.Icon, "TOPRIGHT", -1, -4)
+		self.OutfitLock:SetSize(15, 15)
+	end
+
+	if self.OutfitLock then
+		self.OutfitLock:SetShown(locked)
+	end
+end
+
+--the outfit a button placed by PlaceOutfit puts on, read back from its macro's outfit command and list place
+function ActionButton:GetMacroOutfitID()
+	local text = self:GetMacroText()
+	if not text or not SLASH_TRANSMOG_OUTFIT1 or not C_TransmogOutfitInfo or not C_TransmogOutfitInfo.GetOutfitInfoByPlayerFacingIndex then
+		return
+	end
+	local command, index = text:match("^%s*(%S+)"), text:match("!?(%d+)%s*$")
+	if not command or command:lower() ~= SLASH_TRANSMOG_OUTFIT1:lower() then
+		return
+	end
+	local info = C_TransmogOutfitInfo.GetOutfitInfoByPlayerFacingIndex(tonumber(index))
+	if type(info) == "table" then return info.outfitID end
 end
 
 
@@ -804,6 +851,14 @@ function ActionButton.PlainCastSpellID(macro)
 	if spellID and ActionButton.STEALTH_SPELLS[spellID] then
 		return nil
 	end
+	--the same for forms and stances: by ID it shifts you into the form, /cast takes you out of it again too
+	if spellID and ActionButton.GetFormState(spellID) then
+		return nil
+	end
+	--and for spells a second cast ends early. by ID the second press hits the cooldown, /cast ends it
+	if spellID and (ActionButton.CANCEL_ON_RECAST[spellID] or ActionButton.TOGGLE_ON_RECAST[spellID]) then
+		return nil
+	end
 	--a mount cast by ID does nothing, /cast summons it
 	if spellID and C_MountJournal and C_MountJournal.GetMountFromSpell and C_MountJournal.GetMountFromSpell(spellID) then
 		return nil
@@ -857,6 +912,13 @@ function ActionButton:SPELLS_CHANGED()
 		end)
 	end
 	self:UpdateAll()
+end
+
+--only the buttons for spells in CANCEL_ON_RECAST or TOGGLE_ON_RECAST care, and only about your own buffs
+function ActionButton:UNIT_AURA(_, unit)
+	if unit == "player" and self.spellID and (self.CANCEL_ON_RECAST[self.spellID] or self.TOGGLE_ON_RECAST[self.spellID]) then
+		self:UpdateAll()
+	end
 end
 
 --a "/use 0 1" button shows whatever lies in that bag slot, so it looks again when the bags change
@@ -1100,6 +1162,10 @@ function ActionButton.GetSpellAppearance(spell, spellID)
 		texture = C_Spell.GetSpellTexture(C_Spell.GetOverrideSpell(spellID))
 	end
 
+	if ActionButton.IsCancelable(spellID) then
+		texture = ActionButton.CANCEL_ICON
+	end
+
 	texture = texture or C_Spell.GetSpellTexture(spell)
 
 	if not texture then
@@ -1121,10 +1187,9 @@ function ActionButton.GetItemAppearance(item)
 	---@type number|string|nil
 	local texture = C_Item.GetItemIconByID(item)
 
-	if not texture then
-		if Photon.itemCache[item:lower()] then
-			texture = C_Item.GetItemIconByID("item:"..Photon.itemCache[item:lower()]..":0:0:0:0:0:0:0"--[[@as number]])
-		end
+
+	if (not texture or QUESTION_MARK[texture]) and Photon.itemCache[item:lower()] then
+		texture = C_Item.GetItemIconByID(tonumber(Photon.itemCache[item:lower()]))
 	end
 
 	if not texture then
