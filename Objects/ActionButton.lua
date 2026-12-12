@@ -1187,10 +1187,9 @@ function ActionButton.GetItemAppearance(item)
 	---@type number|string|nil
 	local texture = C_Item.GetItemIconByID(item)
 
-	if not texture then
-		if Photon.itemCache[item:lower()] then
-			texture = C_Item.GetItemIconByID("item:"..Photon.itemCache[item:lower()]..":0:0:0:0:0:0:0"--[[@as number]])
-		end
+
+	if (not texture or QUESTION_MARK[texture]) and Photon.itemCache[item:lower()] then
+		texture = C_Item.GetItemIconByID(tonumber(Photon.itemCache[item:lower()]))
 	end
 
 	if not texture then
