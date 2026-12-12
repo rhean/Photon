@@ -336,6 +336,9 @@ function ActionButton:SetupEvents()
 		self:RegisterEvent("SPELL_UPDATE_ICON", "UpdateAll")
 	end
 
+	self:RegisterEvent("UPDATE_SHAPESHIFT_FORM", "UpdateStatus")
+	self:RegisterEvent("UNIT_AURA")
+
 	--prowl and stealth light up while you're stealthed
 	if not C_EventUtils or not C_EventUtils.IsEventValid or C_EventUtils.IsEventValid("UPDATE_STEALTH") then
 		self:RegisterEvent("UPDATE_STEALTH", "UpdateStatus")
@@ -848,6 +851,14 @@ function ActionButton.PlainCastSpellID(macro)
 	if spellID and ActionButton.STEALTH_SPELLS[spellID] then
 		return nil
 	end
+	--the same for forms and stances: by ID it shifts you into the form, /cast takes you out of it again too
+	if spellID and ActionButton.GetFormState(spellID) then
+		return nil
+	end
+	--and for spells a second cast ends early. by ID the second press hits the cooldown, /cast ends it
+	if spellID and (ActionButton.CANCEL_ON_RECAST[spellID] or ActionButton.TOGGLE_ON_RECAST[spellID]) then
+		return nil
+	end
 	--a mount cast by ID does nothing, /cast summons it
 	if spellID and C_MountJournal and C_MountJournal.GetMountFromSpell and C_MountJournal.GetMountFromSpell(spellID) then
 		return nil
@@ -901,6 +912,13 @@ function ActionButton:SPELLS_CHANGED()
 		end)
 	end
 	self:UpdateAll()
+end
+
+--only the buttons for spells in CANCEL_ON_RECAST or TOGGLE_ON_RECAST care, and only about your own buffs
+function ActionButton:UNIT_AURA(_, unit)
+	if unit == "player" and self.spellID and (self.CANCEL_ON_RECAST[self.spellID] or self.TOGGLE_ON_RECAST[self.spellID]) then
+		self:UpdateAll()
+	end
 end
 
 --a "/use 0 1" button shows whatever lies in that bag slot, so it looks again when the bags change
@@ -1142,6 +1160,10 @@ function ActionButton.GetSpellAppearance(spell, spellID)
 	--what the spell is right now, like Void Volley for Voidform. the name alone doesn't follow it
 	if spellID and C_Spell.GetOverrideSpell then
 		texture = C_Spell.GetSpellTexture(C_Spell.GetOverrideSpell(spellID))
+	end
+
+	if ActionButton.IsCancelable(spellID) then
+		texture = ActionButton.CANCEL_ICON
 	end
 
 	texture = texture or C_Spell.GetSpellTexture(spell)
