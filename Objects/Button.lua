@@ -985,7 +985,7 @@ function Button:UpdateSpellCooldown()
 		local cooldownInfo = C_Spell.GetSpellCooldown(spell)
 		local chargeInfo = C_Spell.GetSpellCharges(spell)
 
-1		if not cooldownInfo or self.IsCancelable(self.spellID) then
+		if not cooldownInfo or self.IsCancelable(self.spellID) then
 			self:CancelCooldownTimer(true)
 		elseif issecretvalue(cooldownInfo.startTime) then
 			self:SetSecretCooldown(C_Spell.GetSpellCooldownDuration(spell))
