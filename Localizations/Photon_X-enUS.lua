@@ -731,21 +731,22 @@ L["WhatsNew_Text"] = [[
 Welcome to Photon 1.2!
 Please post any bugs and suggestions on Curse or github.com/rhean/Photon
 
-New in 1.2.0:
-Toggleable Abilities
-- Toggleable abilities now work the way Blizzard made them. Forms, stances and other persistent abilities work as toggle buttons, and abilities that can be cancelled early, like Ice Block, are cancelled by pressing the button a second time. The one difference: persistent abilities keep their own icon, highlighted while active, instead of the cancel icon.
-- |cffffd100I don't have every class on every version of the game, so I haven't been able to test as much as I would have liked. It's very possible that individual abilities don't work. Please report it if you run into any!|r
-
-New
-- Transmog outfits can be dragged onto bars. A locked outfit shows a padlock. Locking an outfit from a Photon button isn't available.
-
+New in 1.2.1:
 Fixes and Tweaks
-- Item buttons will be displayed for items that aren't in your bag.
+- #show will work again.
+- Rogues no longer have a Melee state along with stealth. Default will be used for everything non-stealth.
+- Rogues' Vanish and Shadow Dance states fall back on Stealth instead of Default.
+- Rogues' states that are not in the active flavour
 ]]
 L["WhatsNew_ShowOlder"] = "Show Older Changes"
 L["WhatsNew_HideOlder"] = "Hide Older Changes"
 
 L["WhatsNew_Older"] = [[
+New in 1.2.0:
+- Toggleable abilities now work the way Blizzard made them. Forms, stances and other persistent abilities work as toggle buttons, and abilities that can be cancelled early, like Ice Block, are cancelled by pressing the button a second time. The one difference: persistent abilities keep their own icon, highlighted while active, instead of the cancel icon.
+- Transmog outfits can be dragged onto bars. A locked outfit shows a padlock. Locking an outfit from a Photon button isn't available.
+- Item buttons will be displayed for items that aren't in your bag.
+
 New in 1.1.5:
 - A macro that uses an item from your bags by bag and slot remembers the last item in that slot when empty.
 - Buttons with a Masque skin no longer get an oversized border around them.
