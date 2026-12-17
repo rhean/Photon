@@ -131,6 +131,7 @@ local function getStateList(bar)
 				if not seen[state]
 					and state:match("^"..barState.."%d+$")
 					and (state ~= stateInfo.homestate or Photon.Bar.FormsArePages(barState))
+					and not (Photon.class == "ROGUE" and state == "stance0")
 					and Photon.STATES[state]
 				then
 					seen[state] = true

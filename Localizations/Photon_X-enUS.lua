@@ -130,7 +130,6 @@ L["Caster Form"] = true
 L["No Form"] = true
 L["No Stance"] = true
 L["Healer Form"] = true
-L["Melee"] = true
 L["Shadow Dance"] = true
 
 

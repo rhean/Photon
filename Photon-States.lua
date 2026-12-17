@@ -108,10 +108,7 @@ function Photon.UpdateStanceStrings()
 		Photon.STATES["stance0"] = L["No Stance"]
 	end
 
-	-- stealth shows up with the GetShapeshiftFormInfo, but not the others
-	-- Melee is special cased just because that's the way it's been historically
 	if Photon.class == "ROGUE" then
-		Photon.STATES["stance0"] = L["Melee"]
 		Photon.STATES["stance2"] = L["Vanish"]
 		Photon.STATES["stance3"] = L["Shadow Dance"] --for Subelty Rogues
 	end
