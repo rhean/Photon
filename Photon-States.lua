@@ -109,8 +109,16 @@ function Photon.UpdateStanceStrings()
 	end
 
 	if Photon.class == "ROGUE" then
-		Photon.STATES["stance2"] = L["Vanish"]
-		Photon.STATES["stance3"] = L["Shadow Dance"] --for Subelty Rogues
+		if Photon.isWoWRetail then
+			Photon.STATES["stance2"] = L["Vanish"].." / "..L["Shadow Dance"]
+		elseif not Photon.isWoWMists then
+			Photon.STATES["stance2"] = L["Vanish"]
+		end
+	end
+
+	Photon.STATE_FALLBACK = {}
+	if Photon.STATES["stance2"] and Photon.class == "ROGUE" then
+		Photon.STATE_FALLBACK.stance2 = "stance1"
 	end
 
 
