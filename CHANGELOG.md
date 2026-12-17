@@ -1,3 +1,11 @@
+## 1.2.1
+
+### Fixes and Tweaks
+- #show will work again.
+- Rogues no longer have a Melee state along with stealth. Default will be used for everything non-stealth.
+- Rogues' Vanish and Shadow Dance states fall back on Stealth instead of Default.
+- Rogues' states that are not in the active flavour 
+
 ## 1.2.0
 
 ### Toggleable Abilities

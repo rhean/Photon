@@ -50,6 +50,7 @@ local COMMAND_LIST = {
 	["/summonpet"] = true,
 	["/click"] = true,
 	["#showtooltip"] = true,
+	["#show"] = true,
 }
 
 ---Constructor: Create a new Photon Button object (this is the base object for all Photon button types)

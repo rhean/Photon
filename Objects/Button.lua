@@ -344,6 +344,10 @@ function Button:LoadDataFromDatabase(curSpec, curState)
 			end
 		end
 
+		for state in pairs(Photon.STATE_FALLBACK) do
+			self.macroStates[state] = true
+		end
+
 		for state in pairs(self.macroStates) do
 			local data = self:GetResolvedData(state)
 			--a blank state's "" still counts as set in the fallbacks, see ActionButton _childupdate
@@ -478,6 +482,18 @@ function Button:GetResolvedData(state, statedata)
 			return plain
 		end
 		return self:GetResolvedData(second, statedata)
+	end
+
+	--vanish falls back on stealth
+	local fallbackState = Photon.STATE_FALLBACK[state]
+	if fallbackState then
+		if not self:HasOwnTree(statedata) then
+			local default = rawget(self.DB.default, state)
+			if hasMacro(default) then
+				return default
+			end
+		end
+		return self:GetResolvedData(fallbackState, statedata)
 	end
 
 	local specHome = rawget(statedata, "homestate")
